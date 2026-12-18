@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+*.pem
+lake/
+models/
+stream/
+checkpoints/
+ADM_Local_Spark_Starter.zip
+Lab1.pdf
+data/raw/hour.csv
