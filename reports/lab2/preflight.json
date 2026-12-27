@@ -1,0 +1,30 @@
+{
+  "source": "D:\\SangDV4\\cao học PTIT\\Kỳ 2\\Khai phá dữ liệu nâng cao - t6- thầy Thắng\\data\\raw\\hour.csv",
+  "sha256": "82d75562815c6f1f1be4c8e254bcb7182317bb34bde8dbeb770aba7c452b57c8",
+  "rows": 17544,
+  "columns": [
+    "instant",
+    "dteday",
+    "season",
+    "yr",
+    "mnth",
+    "hr",
+    "holiday",
+    "weekday",
+    "workingday",
+    "weathersit",
+    "temp",
+    "atemp",
+    "hum",
+    "windspeed",
+    "casual",
+    "registered",
+    "cnt"
+  ],
+  "missing_cells": 0,
+  "cnt_identity_errors": 0,
+  "python": "3.11.9",
+  "pyspark": "3.5.10",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "java_home": "C:\\Program Files\\Eclipse Adoptium\\jdk-17.0.21.10002-hotspot"
+}

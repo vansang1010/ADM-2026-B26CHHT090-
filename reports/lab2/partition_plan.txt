@@ -1,0 +1,16 @@
+== Parsed Logical Plan ==
+'Filter (('yr = 0) AND ('mnth = 1))
++- Relation [instant#0,dteday#1,season#2,hr#3,holiday#4,weekday#5,workingday#6,weathersit#7,temp#8,atemp#9,hum#10,windspeed#11,casual#12,registered#13,cnt#14,event_ts#15,yr#16,mnth#17] parquet
+
+== Analyzed Logical Plan ==
+instant: int, dteday: date, season: int, hr: int, holiday: int, weekday: int, workingday: int, weathersit: int, temp: double, atemp: double, hum: double, windspeed: double, casual: int, registered: int, cnt: int, event_ts: timestamp, yr: int, mnth: int
+Filter ((yr#16 = 0) AND (mnth#17 = 1))
++- Relation [instant#0,dteday#1,season#2,hr#3,holiday#4,weekday#5,workingday#6,weathersit#7,temp#8,atemp#9,hum#10,windspeed#11,casual#12,registered#13,cnt#14,event_ts#15,yr#16,mnth#17] parquet
+
+== Optimized Logical Plan ==
+Filter ((isnotnull(yr#16) AND isnotnull(mnth#17)) AND ((yr#16 = 0) AND (mnth#17 = 1)))
++- Relation [instant#0,dteday#1,season#2,hr#3,holiday#4,weekday#5,workingday#6,weathersit#7,temp#8,atemp#9,hum#10,windspeed#11,casual#12,registered#13,cnt#14,event_ts#15,yr#16,mnth#17] parquet
+
+== Physical Plan ==
+*(1) ColumnarToRow
++- FileScan parquet [instant#0,dteday#1,season#2,hr#3,holiday#4,weekday#5,workingday#6,weathersit#7,temp#8,atemp#9,hum#10,windspeed#11,casual#12,registered#13,cnt#14,event_ts#15,yr#16,mnth#17] Batched: true, DataFilters: [], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/D:/SangDV4/cao học PTIT/Kỳ 2/Khai phá dữ liệu nâng cao - t6- thầ..., PartitionFilters: [isnotnull(yr#16), isnotnull(mnth#17), (yr#16 = 0), (mnth#17 = 1)], PushedFilters: [], ReadSchema: struct<instant:int,dteday:date,season:int,hr:int,holiday:int,weekday:int,workingday:int,weathersi...

@@ -1,0 +1,77 @@
+{
+  "emitted_files": 4,
+  "events_per_file": {
+    "batch_00.json": 30,
+    "batch_01.json": 30,
+    "batch_02.json": 30,
+    "batch_03.json": 30
+  },
+  "expected_events": 120,
+  "received_events": 120,
+  "unique_event_ids": 120,
+  "exact_id_set_match": true,
+  "null_event_ts": 0,
+  "max_files_per_trigger": 1,
+  "progress": [
+    {
+      "batch_id": 0,
+      "num_input_rows": 30,
+      "timestamp": "2026-12-27T07:04:53.527Z",
+      "duration_ms": {
+        "addBatch": 3931,
+        "commitOffsets": 362,
+        "getBatch": 133,
+        "latestOffset": 377,
+        "queryPlanning": 1509,
+        "triggerExecution": 6736,
+        "walCommit": 388
+      }
+    },
+    {
+      "batch_id": 1,
+      "num_input_rows": 30,
+      "timestamp": "2026-12-27T07:05:00.303Z",
+      "duration_ms": {
+        "addBatch": 891,
+        "commitOffsets": 343,
+        "getBatch": 29,
+        "latestOffset": 327,
+        "queryPlanning": 42,
+        "triggerExecution": 1982,
+        "walCommit": 340
+      }
+    },
+    {
+      "batch_id": 2,
+      "num_input_rows": 30,
+      "timestamp": "2026-12-27T07:05:02.289Z",
+      "duration_ms": {
+        "addBatch": 751,
+        "commitOffsets": 324,
+        "getBatch": 26,
+        "latestOffset": 329,
+        "queryPlanning": 29,
+        "triggerExecution": 1788,
+        "walCommit": 322
+      }
+    },
+    {
+      "batch_id": 3,
+      "num_input_rows": 30,
+      "timestamp": "2026-12-27T07:05:04.080Z",
+      "duration_ms": {
+        "addBatch": 631,
+        "commitOffsets": 461,
+        "getBatch": 24,
+        "latestOffset": 319,
+        "queryPlanning": 26,
+        "triggerExecution": 1793,
+        "walCommit": 324
+      }
+    }
+  ],
+  "checkpoint_exists": true,
+  "parquet_bytes": 14569,
+  "source_sha256": "82d75562815c6f1f1be4c8e254bcb7182317bb34bde8dbeb770aba7c452b57c8",
+  "engine": "Spark Structured Streaming file source"
+}

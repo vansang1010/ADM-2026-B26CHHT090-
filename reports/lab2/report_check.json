@@ -1,0 +1,19 @@
+{
+  "pdf": "ADM_B26CHHT090_Lab02.pdf",
+  "pages": 8,
+  "content_pages": 4,
+  "appendix_pages": 4,
+  "checks": {
+    "four_content_pages_plus_appendix": true,
+    "student_course_and_goals": true,
+    "required_measurements": true,
+    "required_explanations": true,
+    "github_and_reference": true,
+    "requested_closing_text": true,
+    "appendix_images": true,
+    "times_new_roman_embedded": true,
+    "independent_checks_pass": true,
+    "json_originals_included": true
+  },
+  "all_pass": true
+}

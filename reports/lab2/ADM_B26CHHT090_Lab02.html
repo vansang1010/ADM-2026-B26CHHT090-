@@ -1,0 +1,73 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Lab 02 B26CHHT090</title>
+<style>
+@page {size:A4;margin:15mm} body {font:13pt 'Times New Roman',serif;line-height:1.24;color:#172230}
+h1,h2,h3 {font-size:13pt;color:#153d67;margin:10pt 0 5pt;font-weight:bold}
+p {margin:5pt 0} table {border-collapse:collapse;width:100%;font-size:13pt;margin:6pt 0}
+th,td {border:1px solid #98a6b5;padding:4pt;vertical-align:top} th {background:#e8eff7}
+pre,code {font:13pt 'Times New Roman',serif} pre {background:#f3f6f8;padding:6pt;white-space:pre-wrap}
+.page {break-before:page} .figure {width:100%;height:auto} .chart {width:100%;max-height:112mm;object-fit:contain}
+.appendix img {width:100%;max-height:235mm;object-fit:contain} .small {font-size:13pt}
+</style></head><body>
+<h1>LAB 02 — THU THẬP, LƯU TRỮ VÀ STREAMING LOCAL</h1>
+<p><b>Học viên:</b> ĐÀO VĂN SÁNG — B26CHHT090. <b>Học phần:</b> Khai phá dữ liệu nâng cao. <b>Ngày thực hiện:</b> 27/12/2026.</p>
+<h2>1. Mục tiêu, môi trường và nguồn dữ liệu</h2>
+<p>Mục tiêu: (1) hiểu nguồn, schema và provenance; (2) CSV → Bronze Parquet phân vùng <code>yr,mnth</code>; (3) truy vấn SQL và đối soát số dòng; (4) mô phỏng Structured Streaming file source/checkpoint; (5) phân biệt dữ liệu lớn thật với bản sao phục vụ thử nghiệm.</p>
+<p>Chạy local trên Windows 10 Pro 64-bit, Python 3.11.9, PySpark 3.5.10, Temurin JDK 17; Spark <code>local[2]</code>. Máy có 4 luồng logic và khoảng 8,45 GB RAM. Thư mục có dấu được ánh xạ tạm thành <code>X:</code> khi chạy Spark.</p>
+<p>Nguồn: <code>data/raw/hour.csv</code> synthetic, seed 2026, 17.544 dòng và 17 cột, giai đoạn 2011–2012. SHA-256: <code>82d75562815c6f1f1be4c8e254bcb7182317bb34bde8dbeb770aba7c452b57c8</code>. Gói starter không nêu giấy phép riêng cho tệp synthetic; không gán giấy phép CC BY 4.0 của UCI cho nó. Cấu trúc tham khảo Fanaee-T (2013), UCI Bike Sharing, DOI 10.24432/C5W894. Kết quả chỉ mô tả dữ liệu mô phỏng.</p>
+<p><b>Sơ đồ 1.</b> CSV → Spark batch → Bronze Parquet (<code>yr,mnth</code>) → SQL; cùng CSV → JSON producer → Spark micro-batch → Stream Bronze Parquet + checkpoint. Batch đọc tập dữ liệu hữu hạn, còn file source nhận tệp mới theo thời gian.</p>
+<h2>2. Batch ingestion và kiểm tra</h2>
+<pre>21: def add_event_ts(frame):
+22:     return frame.withColumn(&#x27;event_ts&#x27;, F.to_timestamp(
+23:         F.concat(F.col(&#x27;dteday&#x27;).cast(&#x27;string&#x27;), F.lit(&#x27; &#x27;),
+24:                  F.lpad(F.col(&#x27;hr&#x27;).cast(&#x27;string&#x27;), 2, &#x27;0&#x27;), F.lit(&#x27;:00:00&#x27;)),
+25:         &#x27;yyyy-MM-dd HH:mm:ss&#x27;))
+26: </pre>
+<p><b>Hình 1.</b> Trích <code>scripts/lab2_batch.py</code>, dòng 21–26: ghép ngày/giờ thành <code>event_ts</code>. Test fixture kiểm tra giờ 0, 23, giờ sai và round-trip Parquet.</p>
+<table><tr><th>Chỉ tiêu</th><th>Kỳ vọng</th><th>Thực đo</th></tr>
+<tr><td>CSV nguồn</td><td>17.544 dòng</td><td>17.544</td></tr>
+<tr><td>Bronze đọc lại</td><td>Bằng CSV</td><td>17.544</td></tr>
+<tr><td><code>event_ts</code> lỗi</td><td>0</td><td>0</td></tr>
+<tr><td>Thư mục <code>yr/mnth</code></td><td>24</td><td>24</td></tr></table>
+<p><b>Bảng 1.</b> Đối soát dòng và phân vùng. <code>partitionBy(yr,mnth)</code> lưu dữ liệu theo năm/tháng; truy vấn lọc trên hai cột có thể bỏ qua partition không liên quan. Chuyển CSV sang Parquet không làm đổi số bản ghi.</p>
+
+<div class="page"></div><h2>3. Spark SQL và truy vấn cá nhân theo giờ</h2>
+<p>Truy vấn gốc nhóm theo <code>yr,mnth</code>; truy vấn tự sửa nhóm theo <code>hr</code>: <code>SELECT hr, COUNT(*) AS n, ROUND(AVG(cnt), 2) AS avg_cnt FROM bike_bronze GROUP BY hr ORDER BY hr</code>. Cả tổng số dòng nhóm tháng và giờ đều bằng 17.544. Physical plan lọc <code>yr=0,mnth=1</code> có <code>PartitionFilters</code>; bản đầy đủ lưu ở <code>partition_plan.txt</code>.</p>
+<img class="chart" style="max-height:95mm" src="hourly_avg.png" alt="Biểu đồ AVG(cnt) theo giờ">
+<p><b>Hình 2.</b> AVG(cnt) theo giờ, đơn vị lượt/giờ. Nhóm cao nhất là giờ <b>17</b> với <b>250.81</b> lượt/giờ (n=731); phép tính CSV độc lập khớp bảng Spark SQL. Đây là đặc điểm của bộ mô phỏng, không suy rộng thành nhu cầu thực.</p>
+<table><tr><th>Giờ (h)</th><th>Số bản ghi (dòng)</th><th>AVG(cnt) (lượt/giờ)</th></tr><tr><td>17</td><td>731</td><td>250.81</td></tr><tr><td>18</td><td>731</td><td>231.35</td></tr><tr><td>7</td><td>731</td><td>230.27</td></tr></table>
+<p><b>Bảng 2.</b> Ba giờ có AVG(cnt) cao nhất theo Spark SQL. Giờ 17 đứng đầu; bảng đủ 24 giờ có trong <code>query.json</code>.</p>
+<div class="page"></div><h2>4. Structured Streaming và checkpoint</h2>
+<p>Producer lấy 120 bản ghi đầu, phát lần lượt 4 file JSON × 30 sự kiện bằng tệp tạm rồi đổi tên. <code>readStream</code> dùng schema tường minh; <code>writeStream</code> ghi Parquet và checkpoint. File source mô phỏng sự kiện gần thời gian thực, không phải Kafka hay hệ thống phân tán nhiều máy.</p>
+<table><tr><th>maxFilesPerTrigger</th><th>File / sự kiện nhận</th><th>Progress: số dòng từng micro-batch</th></tr>
+<tr><td>1</td><td>4 / 120</td><td>30, 30, 30, 30</td></tr>
+<tr><td>2</td><td>4 / 120</td><td>30, 60, 30</td></tr></table>
+<p><b>Bảng 3.</b> Hai lượt có 120 ID duy nhất, khớp chính xác tập đầu vào, không có timestamp lỗi; checkpoint được tạo. Dự đoán giá trị 2 cho phép tối đa hai file mới/trigger, nhưng không ấn định đúng hai trigger. Thực nghiệm có một micro-batch 60 dòng ở biến thể 2.</p>
+<p>Bốn file gốc của mỗi lượt được lưu tại <code>reports/lab2/json_trigger1/</code> và <code>json_trigger2/</code>. Log và toàn bộ progress nằm trong <code>stream_1.json</code>, <code>stream_2.json</code>. Ảnh dưới đây cho thấy lệnh đọc kết quả của biến thể 2 và 120 event thực nhận.</p>
+<img class="chart" src="stream_trigger2_terminal.png" alt="Kết quả biến thể maxFilesPerTrigger 2">
+<p><b>Hình 3.</b> Terminal đọc JSON biến thể 2, đơn vị event. Kết quả 4 file, mỗi file 30 event, 120 event và 120 ID duy nhất; một số trigger có thể đọc hai file nếu đã có backlog.</p>
+
+<div class="page"></div><h2>5. Thay đổi cá nhân, scale và giải thích</h2>
+<table><tr><th>Kịch bản</th><th>Số dòng</th><th>Dung lượng Parquet</th></tr>
+<tr><td>10×</td><td>175.440</td><td>5.354.476 byte</td></tr>
+<tr><td>15×</td><td>263.160</td><td>7.707.986 byte</td></tr></table>
+<p><b>Bảng 4.</b> Bản 15× nhiều hơn bản 10× 87.720 dòng. Đây là sao chép cùng quan sát bằng <code>crossJoin</code>, không tạo mẫu độc lập và không chứng minh hiệu năng Spark cluster thật.</p>
+<p><b>Hai khác biệt batch/streaming:</b> (1) batch xử lý tập CSV hữu hạn một lần, streaming xử lý file mới đến theo các micro-batch; (2) batch có kết quả sau job, streaming duy trì truy vấn và trạng thái tiến độ. Checkpoint lưu offsets/metadata/commits để hỗ trợ tiếp tục sau restart; demo này kiểm tra checkpoint tồn tại, chưa làm phép thử restart độc lập.</p>
+<p><b>Thay đổi và kiểm thử:</b> mã starter được tham số hóa cho 10×/15× và 1/2 file mỗi trigger, thêm truy vấn theo giờ, kiểm tra ID/hash nguồn và giới hạn dọn thư mục demo. Có 16 kiểm tra độc lập đều pass; unit test và test tích hợp Spark có log trong <code>reports/lab2/</code>. Lỗi kiểm thử đã xử lý: Python chuyển timestamp Spark UTC sang giờ máy khi <code>collect()</code>; phép đối chiếu được sửa để định dạng trong Spark. Đường dẫn có dấu cũng cần ổ ánh xạ <code>X:</code>.</p>
+<h2>6. Kết luận và thông tin nộp</h2>
+<p>Bronze giữ nguyên 17.544 dòng; SQL và CSV độc lập khớp; streaming nhận đủ 120 event ở hai cấu hình; scale 10×/15× đúng số dòng và có dung lượng đo thực. Log, JSON, ảnh terminal thật, SQL và biểu đồ được lưu trong <code>reports/lab2/</code>; Parquet/checkpoint là đầu ra local để chạy lại, không đưa lên GitHub.</p>
+<p><b>Tham khảo:</b> Lab2.pdf; Apache Spark 3.5.10; Fanaee-T (2013), UCI Bike Sharing, DOI 10.24432/C5W894. <b>Khai báo AI:</b> AI hỗ trợ test và soạn báo cáo theo quy định mà Người thực hiện yêu cầu; các số liệu nêu trên được chạy và đối chiếu từ tệp kết quả thật.</p>
+<p><b>GitHub:</b> https://github.com/vansang1010/ADM-2026-B26CHHT090- ; tag dự kiến lab02.<br>SHA của commit chứa chính PDF sẽ được cung cấp cùng PDF trên LMS.</p>
+
+<div class="page appendix"><h2>Phụ lục A — ảnh terminal thật: schema và Bronze</h2>
+<p><b>Hình A1.</b> Lệnh đọc log Spark và schema CSV suy luận, có <code>event_ts</code>.</p><img src="schema_terminal.png">
+<p><b>Hình A2.</b> Cây Bronze có thư mục <code>yr=</code> và <code>mnth=</code>; toàn bộ 24 partition ghi trong JSON.</p><img src="bronze_tree_terminal.png">
+<div class="page appendix"><h2>Phụ lục B — ảnh terminal thật: streaming</h2>
+<p><b>Hình B1.</b> Bốn file JSON nguồn được phát theo trình tự.</p><img src="stream_files_terminal.png">
+<p><b>Hình B2.</b> Lệnh đọc JSON xác nhận 120 sự kiện và 120 ID duy nhất.</p><img src="stream_result_terminal.png">
+<div class="page appendix"><h2>Phụ lục C — ảnh terminal thật: checkpoint và đối soát</h2>
+<p><b>Hình C1.</b> Checkpoint có offsets, commits và sources.</p><img src="checkpoint_terminal.png">
+<p><b>Hình C2.</b> Lệnh đọc kết quả kiểm chứng độc lập cho scale 10×/15×.</p><img src="comparison_terminal.png">
+<div class="page appendix"><h2>Phụ lục D — ảnh terminal thật: nạp dữ liệu và SQL</h2>
+<p><b>Hình D1.</b> Kết quả nạp CSV → Bronze; đơn vị dòng.</p><img src="batch_terminal.png">
+<p><b>Hình D2.</b> Truy vấn theo giờ và kiểm tra tổng số dòng; đơn vị lượt/giờ và dòng.</p><img src="query_terminal.png">
+</body></html>

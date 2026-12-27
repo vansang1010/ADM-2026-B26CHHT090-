@@ -1,0 +1,53 @@
+{
+  "source_sha256": "82d75562815c6f1f1be4c8e254bcb7182317bb34bde8dbeb770aba7c452b57c8",
+  "source_rows": 17544,
+  "scale": [
+    {
+      "factor": 10,
+      "rows": 175440,
+      "bytes": 5354476
+    },
+    {
+      "factor": 15,
+      "rows": 263160,
+      "bytes": 7707986
+    }
+  ],
+  "highest_hour": {
+    "hr": 17,
+    "n": 731,
+    "avg_cnt": 250.81
+  },
+  "stream_progress_rows": {
+    "1": [
+      30,
+      30,
+      30,
+      30
+    ],
+    "2": [
+      30,
+      60,
+      30
+    ]
+  },
+  "checks": {
+    "source_17544_rows_17_columns": true,
+    "source_no_missing_or_identity_error": true,
+    "source_hash_unchanged": true,
+    "bronze_count_unchanged": true,
+    "scale_10_count_and_bytes": true,
+    "scale_15_count_and_bytes": true,
+    "24_bronze_partitions": true,
+    "sql_group_counts": true,
+    "hourly_query_matches_csv": true,
+    "partition_filters_present": true,
+    "stream_1_files_rows_ids": true,
+    "stream_1_json_evidence_exact_copy": true,
+    "stream_1_progress_checkpoint": true,
+    "stream_2_files_rows_ids": true,
+    "stream_2_json_evidence_exact_copy": true,
+    "stream_2_progress_checkpoint": true
+  },
+  "all_pass": true
+}
